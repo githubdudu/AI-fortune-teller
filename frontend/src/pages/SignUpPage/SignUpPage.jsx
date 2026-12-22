@@ -108,7 +108,13 @@ const SignUp = () => {
 
       login(loginResponse.data.user);
     } catch (error) {
-      setError(error);
+      setError(
+        error.response?.status === 429
+          ? new Error(
+              'Too many sign-up requests. Please wait a moment and try again.',
+            )
+          : error,
+      );
       console.error('Sign up error:', error);
     }
     setLoading(false);
@@ -138,6 +144,11 @@ const SignUp = () => {
           {Email()}
           {Password()}
           {ConfirmPassword()}
+          {error?.message && (
+            <p role="alert" className="text-danger text-center">
+              {error.message}
+            </p>
+          )}
           {SignUpButton()}
           {IHaveAnAccountButton()}
         </div>

@@ -113,7 +113,7 @@ function ThemeView() {
         setError(null);
       } catch (err) {
         console.error('Error fetching themes:', err);
-        const status = error?.response?.status;
+        const status = err?.response?.status;
         if (status === 429) {
           setError(
             'Too many requests. the server is rate limiting access. Please wait a moment and try again.',

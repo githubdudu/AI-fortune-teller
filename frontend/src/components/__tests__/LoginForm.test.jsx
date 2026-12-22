@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
+import apiClient from '$/utils/apiClient';
 import LoginForm from '$/pages/UserInputPage/components/LoginForm';
 import { AppContext } from '$/context/AppContextProvider';
 import { API_CONFIG } from '$/constants/config';
@@ -237,6 +238,29 @@ describe('LoginForm component', () => {
     });
 
     consoleErrorSpy.mockRestore();
+  });
+
+  it('shows a rate-limit message when the login API returns 429', async () => {
+    setup();
+
+    const { logInWithEmailAndPassword } = await import('$/utils/firebase.js');
+    logInWithEmailAndPassword.mockResolvedValue({ accessToken: 'test-token' });
+    const postSpy = vi
+      .spyOn(apiClient, 'post')
+      .mockRejectedValue({ response: { status: 429 } });
+
+    fireEvent.change(screen.getByLabelText(/^Email/), {
+      target: { value: 'test@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password/), {
+      target: { value: 'password123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByText(/too many login attempts/i),
+    ).toBeInTheDocument();
+    postSpy.mockRestore();
   });
 
   it('navigates to sign-up page when signup button is clicked', () => {

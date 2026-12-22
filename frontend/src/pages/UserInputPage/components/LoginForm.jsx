@@ -47,6 +47,7 @@ const Login = ({ loginLoading = false, setLoginLoading }) => {
   }
 
   async function handleSignIn(loginFunction, ...params) {
+    const signInCause = params[params.length - 1]?.cause;
     try {
       setLoginLoading(true);
       const user = await loginFunction(...params);
@@ -72,7 +73,18 @@ const Login = ({ loginLoading = false, setLoginLoading }) => {
       login(loginResponse.data.user);
     } catch (error) {
       console.error(error);
-      if (error.cause === 'sign_in_with_google') {
+      if (error.response?.status === 429) {
+        const rateLimitError = new Error(
+          'Too many login attempts. Please wait a moment and try again.',
+        );
+        if (signInCause === 'sign_in_with_google') {
+          setGoogleSignInError(rateLimitError);
+          setEmailSignInError(null);
+        } else {
+          setEmailSignInError(rateLimitError);
+          setGoogleSignInError(null);
+        }
+      } else if (error.cause === 'sign_in_with_google') {
         setGoogleSignInError(error);
         setEmailSignInError();
       } else if (error.cause === 'sign_in_with_email') {
